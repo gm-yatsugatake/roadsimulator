@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>周辺路面・スタッドレス案内 | 標高1,080m</title>
+  <style>
+    :root {
+      --bg-cream: #F9F7F4;
+      --bg-white: #FFFFFF;
+      --text-main: #2C2623;
+      --text-sub: #6E655F;
+      --gold: #A68966;
+      --gold-light: #EFECE6;
+      --border: #E5DFD7;
+      --status-danger: #9E3A33;
+      --status-warn: #B87333;
+      --status-safe: #4A6B5D;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background-color: var(--text-main);
+      color: #FFFFFF;
+      padding: 20px 16px;
+      text-align: center;
+      border-bottom: 3px solid var(--gold);
+    }
+    header .sub {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    header h1 {
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--bg-white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(44, 38, 35, 0.04);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .update-time {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: normal;
+    }
+
+    /* 総合ステータスバッジ */
+    .status-banner {
+      border-radius: 6px;
+      padding: 14px;
+      text-align: center;
+      color: #FFFFFF;
+      margin-bottom: 16px;
+    }
+    .status-banner.warn { background-color: var(--status-warn); }
+    .status-banner.danger { background-color: var(--status-danger); }
+    .status-banner.safe { background-color: var(--status-safe); }
+    .status-label {
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+    }
+    .status-desc {
+      font-size: 12px;
+      margin-top: 4px;
+      opacity: 0.95;
+    }
+
+    /* 2地点比較グリッド */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .point-box {
+      background: var(--bg-cream);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      text-align: center;
+    }
+    .point-name {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+    .point-elev {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+    .point-temp {
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+    .point-weather {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* 予報検索エリア */
+    .form-group { margin-bottom: 14px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: var(--text-sub);
+    }
+    input[type="date"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 15px;
+      color: var(--text-main);
+      background: var(--bg-cream);
+    }
+
+    .time-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .slot-btn {
+      padding: 10px 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-white);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .slot-btn span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+    .slot-btn.active {
+      background: var(--text-main);
+      color: #FFFFFF;
+      border-color: var(--text-main);
+    }
+    .slot-btn.active span { color: var(--gold); }
+
+    .ai-advice {
+      background: var(--gold-light);
+      border-left: 3px solid var(--gold);
+      padding: 12px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 13px;
+      margin-top: 14px;
+    }
+    .ai-advice strong {
+      display: block;
+      font-size: 12px;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    /* 視覚情報エリア */
+    .media-btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      text-align: center;
+      background: var(--text-main);
+      color: #FFFFFF;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 16px;
+    }
+    .photo-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .photo-box img {
+      width: 100%;
+      height: auto;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-fallback {
+      background: #EAE5DF;
+      height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-sub);
+      font-size: 13px;
+    }
+    .photo-caption {
+      padding: 12px;
+      font-size: 12px;
+      background: var(--bg-white);
+    }
+    .photo-date {
+      color: var(--gold);
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-sub);
+      padding: 0 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="sub">Access & Road Condition</div>
+  <h1>周辺路面・スタッドレスタイヤ案内</h1>
+</header>
+
+<div class="container">
+
+  <!-- 1. 現在のリアルタイム状況 -->
+  <section class="card">
+    <div class="section-title">
+      <span>現在の状況（リアルタイム）</span>
+      <span class="update-time" id="updatedAt">読み込み中...</span>
+    </div>
+
+    <div class="status-banner warn" id="curBanner">
+      <div class="status-label" id="curStatusLabel">確認中...</div>
+      <div class="status-desc" id="curStatusDesc">最新の気象データを取得しています</div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="point-box">
+        <div class="point-name">長坂IC 周辺</div>
+        <div class="point-elev">標高 700m</div>
+        <div class="point-temp" id="curIcTemp">--℃</div>
+        <div class="point-weather" id="curIcWeather">--</div>
+      </div>
+      <div class="point-box">
+        <div class="point-name">ホテル周辺</div>
+        <div class="point-elev">標高 1,080m</div>
+        <div class="point-temp" id="curHotelTemp">--℃</div>
+        <div class="point-weather" id="curHotelWeather">--</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 知りたい日時の予報検索 -->
+  <section class="card">
+    <div class="section-title">
+      <span>ご到着予定の予報を調べる</span>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="targetDate">ご宿泊・移動予定日</label>
+      <input type="date" id="targetDate" onchange="fetchForecast()">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">知りたい時間帯を選択</label>
+      <div class="time-slots">
+        <button class="slot-btn" data-slot="morning" onclick="selectSlot('morning', this)" type="button">
+          〜11:00<span>早朝・午前</span>
+        </button>
+        <button class="slot-btn active" data-slot="midday" onclick="selectSlot('midday', this)" type="button">
+          11:00〜14:00<span>日中（推奨）</span>
+        </button>
+        <button class="slot-btn" data-slot="evening" onclick="selectSlot('evening', this)" type="button">
+          14:00〜<span>夕方・夜間</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="forecastResult">
+      <div class="compare-grid">
+        <div class="point-box">
+          <div class="point-name">長坂IC 予報</div>
+          <div class="point-elev">標高 700m</div>
+          <div class="point-temp" id="fcIcTemp">--℃</div>
+          <div class="point-weather" id="fcIcWeather">--</div>
+        </div>
+        <div class="point-box">
+          <div class="point-name">ホテル周辺 予報</div>
+          <div class="point-elev">標高 1,080m</div>
+          <div class="point-temp" id="fcHotelTemp">--℃</div>
+          <div class="point-weather" id="fcHotelWeather">--</div>
+        </div>
+      </div>
+
+      <div class="ai-advice">
+        <strong>コンシェルジュからのアドバイス</strong>
+        <span id="adviceText">日付と時間帯を選択すると、路面状況のアドバイスを表示します。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 視覚情報（ライブカメラ ＆ Googleドライブ最新写真） -->
+  <section class="card">
+    <div class="section-title">
+      <span>現地の様子を目で確認する</span>
+    </div>
+
+    <a href="#" id="livecamLink" target="_blank" rel="noopener" class="media-btn">
+      📹 長坂IC リアルタイムライブカメラを見る
+    </a>
+
+    <div class="photo-box">
+      <img id="latestHotelPhoto" src="todays_photo.jpg" alt="ホテル周辺の最新路面状況" style="display:none;" onerror="handleImageError()">
+      <div id="photoFallback" class="photo-fallback">最新の現地写真を読み込み中...</div>
+      <div class="photo-caption">
+        <div class="photo-date" id="photoDateLabel">撮影日：確認中...</div>
+        <span id="staffMemoText">スタッフより：最新の現地状況を確認しています。</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  ※気象予測に基づく目安であり、山間部は天候が急変する場合があります。<br>
+  ご出発前にNEXCO中日本等の最新道路情報もあわせてご確認ください。
+</footer>
+
+<script>
+  // ★ここにGASのウェブアプリURL（https://script.google.com/macros/s/.../exec）を貼り付けてください
+  const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyp0ZmrJAFfw5cpX8U3kngNU3dHL1tbLsYwOJR326Sx_bh26CAj4VUSIbKP0X-bz48lAA/exec';
+
+  let currentSlot = 'midday';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    document.getElementById('targetDate').value = `${yyyy}-${mm}-${dd}`;
+
+    loadInitialData();
+  });
+
+  function handleImageError() {
+    document.getElementById('latestHotelPhoto').style.display = 'none';
+    const fallback = document.getElementById('photoFallback');
+    fallback.style.display = 'flex';
+    fallback.textContent = '現在、現地写真の準備中です';
+  }
+
+  // 初期データ取得（GET）
+  async function loadInitialData() {
+    if (GAS_WEB_APP_URL === 'YOUR_GAS_WEB_APP_URL') {
+      document.getElementById('updatedAt').textContent = 'サンプル表示';
+      document.getElementById('curStatusLabel').textContent = 'スタッドレスタイヤ強く推奨';
+      document.getElementById('curStatusDesc').textContent = 'GASのURLを設定するとリアルタイムデータが表示されます';
+      document.getElementById('curIcTemp').textContent = '5℃';
+      document.getElementById('curIcWeather').textContent = '晴れ';
+      document.getElementById('curHotelTemp').textContent = '1℃';
+      document.getElementById('curHotelWeather').textContent = 'くもり';
+      document.getElementById('photoFallback').textContent = '[ Googleドライブの最新写真が表示されます ]';
+      document.getElementById('photoDateLabel').textContent = 'ホテル周辺の様子';
+      return;
+    }
+
+    try {
+      const res = await fetch(GAS_WEB_APP_URL);
+      const data = await res.json();
+
+      document.getElementById('updatedAt').textContent = `${data.updatedAt} 更新`;
+      const banner = document.getElementById('curBanner');
+      banner.className = `status-banner ${data.currentStatus.level}`;
+      document.getElementById('curStatusLabel').textContent = data.currentStatus.label;
+      document.getElementById('curStatusDesc').textContent = data.currentStatus.desc;
+
+      document.getElementById('curIcTemp').textContent = `${data.ic.temp}℃`;
+      document.getElementById('curIcWeather').textContent = data.ic.weather;
+      document.getElementById('curHotelTemp').textContent = `${data.hotel.temp}℃`;
+      document.getElementById('curHotelWeather').textContent = data.hotel.weather;
+
+      if (data.media.livecam_url) {
+        document.getElementById('livecamLink').href = data.media.livecam_url;
+      }
+      if (data.media.staff_memo) {
+        document.getElementById('staffMemoText').textContent = `スタッフより：${data.media.staff_memo}`;
+      }
+
+      // Googleドライブの最新画像をセット
+      const imgEl = document.getElementById('latestHotelPhoto');
+      const fallbackEl = document.getElementById('photoFallback');
+      const dateLabelEl = document.getElementById('photoDateLabel');
+
+      if (data.latestPhoto && data.latestPhoto.url) {
+        imgEl.src = data.latestPhoto.url;
+        imgEl.style.display = 'block';
+        fallbackEl.style.display = 'none';
+        dateLabelEl.textContent = `撮影日：${data.latestPhoto.dateLabel}（ホテル周辺）`;
+      } else {
+        fallbackEl.textContent = '現在、現地写真の準備中です';
+        dateLabelEl.textContent = 'ホテル周辺の様子';
+      }
+
+      fetchForecast();
+    } catch (err) {
+      document.getElementById('curStatusDesc').textContent = 'データの取得に失敗しました。再読み込みしてください。';
+    }
+  }
+
+  function selectSlot(slotKey, btnElement) {
+    document.querySelectorAll('.slot-btn').forEach(btn => btn.classList.remove('active'));
+    btnElement.classList.add('active');
+    currentSlot = slotKey;
+    fetchForecast();
+  }
+
+  // 指定日時の予報とGeminiアドバイスを取得（POST）
+  async function fetchForecast() {
+    if (GAS_WEB_APP_URL === 'YOUR_GAS_WEB_APP_URL') return;
+
+    const targetDate = document.getElementById('targetDate').value;
+    if (!targetDate) return;
+
+    document.getElementById('adviceText').textContent = '予報と路面状況を解析しています...';
+
+    try {
+      const res = await fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ date: targetDate, slot: currentSlot })
+      });
+      const data = await res.json();
+
+      document.getElementById('fcIcTemp').textContent = data.ic.minTemp !== null ? `${data.ic.minTemp}℃` : '--℃';
+      document.getElementById('fcIcWeather').textContent = data.ic.weather;
+      document.getElementById('fcHotelTemp').textContent = data.hotel.minTemp !== null ? `${data.hotel.minTemp}℃` : '--℃';
+      document.getElementById('fcHotelWeather').textContent = data.hotel.weather;
+      document.getElementById('adviceText').textContent = data.advice;
+    } catch (err) {
+      document.getElementById('adviceText').textContent = '予報の取得中にエラーが発生しました。';
+    }
+  }
+</script>
+
+</body>
+</html>
